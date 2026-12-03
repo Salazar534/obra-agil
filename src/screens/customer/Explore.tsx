@@ -5,7 +5,8 @@ import { categories } from "../../lib/catalog.ts";
 import { firstName, greeting } from "../../lib/format.ts";
 import { useDesktop } from "../../lib/desktop.ts";
 import { useNav } from "../../lib/nav.tsx";
-import { actions, originOf, useDB, useMe, useNearby } from "../../lib/store.ts";
+import { actions, isGuest, originOf, useDB, useMe, useNearby } from "../../lib/store.ts";
+import { CartButton } from "./Cart.tsx";
 import { toast } from "../../lib/toast.ts";
 import { AddressSheet } from "../../ui/AddressPicker.tsx";
 import { BusinessCard, ItemCard, ListingRow } from "../../ui/cards.tsx";
@@ -80,12 +81,41 @@ export function Explore() {
   );
 
   return (
-    <Page title={desktop ? "Equipamentos para alugar" : "Explorar"} actions={<ProfileButton />}>
-      <AddressPill label={origin.label} onClick={() => setAddressOpen(true)} />
+    <Page title={desktop ? "Equipamentos para alugar" : "Explorar"} desktopHeader={false} actions={<><CartButton /><ProfileButton /></>}>
+      <div className="relative hidden pt-10 pb-2 text-center lg:block">
+        <div aria-hidden="true" className="pointer-events-none absolute top-0 left-1/2 h-48 w-[min(720px,92%)] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
+        <p className="relative inline-flex items-center gap-2 rounded-full border border-black/8 bg-white px-3.5 py-1.5 text-[14px] font-semibold text-[#737373]">
+          <span className="size-1.5 rounded-full bg-primary" />
+          Aluguel perto de você
+        </p>
+        <h2 className="relative mx-auto mt-5 max-w-[14ch] text-[56px] leading-[1.05] font-semibold tracking-[-0.035em]">Você não compra o que só usa hoje.</h2>
+        <p className="relative mx-auto mt-4 max-w-[46ch] text-[18px] leading-relaxed text-[#737373]">
+          Alugue equipamentos perto de {origin.label}. Escolha o período, reserve e pague com Pix ou cartão.
+        </p>
+      </div>
+      <div className="mt-8 hidden lg:block">
+        <p className="text-[14px] font-bold text-primary">Catálogo</p>
+        <div className="mt-4 grid grid-cols-3 gap-3.5 xl:grid-cols-5">
+          {categories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => nav.push("search", { category: category.id })}
+              className="flex min-h-[132px] cursor-pointer flex-col justify-between rounded-[22px] border border-black/8 bg-white p-4 text-left font-bold transition-transform hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_30px_-24px_rgb(0_0_0/0.45)]"
+            >
+              <img src={category.image} alt="" className="size-10 rounded-xl object-cover" />
+              <span className="text-[15px] leading-tight">{category.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lg:hidden">
+        <AddressPill label={origin.label} onClick={() => setAddressOpen(true)} />
+      </div>
       <button
         type="button"
         onClick={() => nav.push("search")}
-        className="mt-3 flex h-11 w-full cursor-pointer items-center gap-2 rounded-full bg-card px-4 text-left text-subtle elev-1 transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-primary"
+        className="mt-3 flex h-11 w-full cursor-pointer items-center gap-2 rounded-full bg-card px-4 text-left text-subtle elev-1 transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-primary lg:hidden"
       >
         <Search className="size-[18px] text-muted-foreground" aria-hidden="true" />
         <span className="type-body">Buscar aluguel ou serviço</span>
@@ -106,7 +136,15 @@ export function Explore() {
         ))}
       </div>
 
-      {!desktop && !me.tipDismissed ? (
+      {isGuest(me) ? (
+        <div className="mt-6 flex items-center gap-2 overflow-hidden rounded-[26px] border border-black/8 bg-white py-2 pr-4 pl-1">
+          <Mascot mood="wave" size={78} className="shrink-0" />
+          <div className="min-w-0">
+            <p className="type-headline">Olhe à vontade</p>
+            <p className="type-subhead text-muted-foreground">A conta só é pedida na hora de alugar, contratar ou anunciar.</p>
+          </div>
+        </div>
+      ) : !desktop && !me.tipDismissed ? (
         <div className="anim-rise relative mt-6 flex items-center gap-2 overflow-hidden rounded-[26px] bg-card py-2 pr-11 pl-1">
           <Mascot mood="wave" size={70} className="shrink-0" />
           <div className="min-w-0">

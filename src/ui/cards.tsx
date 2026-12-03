@@ -48,7 +48,7 @@ export function ListingRow({
 export function ItemCard({ listing, onClick }: { listing: Listing; onClick: () => void }) {
   const { item, business, km } = listing;
   return (
-    <button type="button" onClick={onClick} className={`flex flex-col overflow-hidden rounded-[24px] bg-card text-left ${press}`}>
+    <button type="button" onClick={onClick} className={`flex flex-col overflow-hidden rounded-[24px] bg-card text-left lg:rounded-[22px] lg:border lg:border-black/8 lg:shadow-[0_16px_30px_-24px_rgb(0_0_0/0.45)] ${press}`}>
       <Img src={item.image} alt="" className="aspect-square w-full" />
       <span className="flex flex-1 flex-col p-3">
         <span className="line-clamp-2 min-h-[40px] type-subhead font-semibold">{item.name}</span>
@@ -66,7 +66,7 @@ export function ItemCard({ listing, onClick }: { listing: Listing; onClick: () =
 
 export function BusinessCard({ business, km, onClick }: { business: Business; km: number; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`w-[282px] shrink-0 snap-start overflow-hidden rounded-[26px] bg-card text-left lg:w-full ${press}`}>
+    <button type="button" onClick={onClick} className={`w-[282px] shrink-0 snap-start overflow-hidden rounded-[26px] bg-card text-left lg:w-full lg:rounded-[22px] lg:border lg:border-black/8 ${press}`}>
       <span className="relative block">
         <Img src={business.cover} alt="" className="aspect-[16/9] w-full" />
         <span className="glass absolute top-3 left-3 rounded-full px-2.5 py-1 type-footnote font-semibold">{formatKm(km)}</span>

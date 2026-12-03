@@ -5,7 +5,7 @@ import { brlShort, formatPhone, plural, timeAgo } from "../../lib/format.ts";
 import { directionsUrl, distanceKm, formatKm } from "../../lib/geo.ts";
 import { isNativeShell, postNative } from "../../lib/native.ts";
 import { useNav } from "../../lib/nav.tsx";
-import { actions, businessOf, isFavorite, isOpen, originOf, retry, useDB, useMe, useRequest } from "../../lib/store.ts";
+import { actions, businessOf, getDB, isFavorite, isOpen, originOf, retry, useDB, useMe, useRequest } from "../../lib/store.ts";
 import { toast } from "../../lib/toast.ts";
 import { ListingRow } from "../../ui/cards.tsx";
 import { Avatar, BizLogo, Button, EmptyState, GlassButton, Group, Img, Rating, Row, Segmented, Spinner } from "../../ui/controls.tsx";
@@ -33,6 +33,10 @@ export async function shareLink(title: string) {
 }
 
 export async function toggleSaved(kind: "item" | "business", id: string) {
+  if (!getDB().me) {
+    actions.askAuth();
+    return;
+  }
   try {
     const saved = await actions.toggleFavorite(kind, id);
     toast(saved ? (kind === "item" ? "Equipamento salvo" : "Loja salva") : "Removido dos salvos", "info");

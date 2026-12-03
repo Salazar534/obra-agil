@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { api, ApiError, handleUnauthorized } from "./api.ts";
 import { chime, setSoundEnabled } from "./feedback.ts";
 import { DEFAULT_ADDRESS, distanceKm, type Address, type LatLng } from "./geo.ts";
+import { onboardingIntent } from "../screens/auth/intent.ts";
 import { fileToJpeg } from "./image.ts";
 import { toast } from "./toast.ts";
 import type {
@@ -37,7 +38,46 @@ export type State = {
   ownItems: string[];
   nearby: { key: string; businesses: string[]; items: string[] } | null;
   requests: Record<string, RequestStatus>;
+  cart: CartLine[];
+  guestAddress: SavedAddress | null;
+  authPrompt: "signin" | "signup" | "business" | null;
 };
+
+export type CartLine = {
+  itemId: string;
+  name: string;
+  image: string;
+  price: number;
+  deposit: number;
+  kind: Item["kind"];
+  businessName: string;
+  start: string;
+  days: number;
+  mode: Order["mode"];
+};
+
+type SavedAddress = Address & { id: string };
+
+const CART_KEY = "obra-cart";
+const ADDR_KEY = "obra-guest-address";
+
+function readJson<T>(key: string): T | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private mode can refuse storage. The bag still works for this visit.
+  }
+}
 
 function blank(): State {
   return {
@@ -54,6 +94,9 @@ function blank(): State {
     ownItems: [],
     nearby: null,
     requests: {},
+    cart: (readJson<CartLine[]>(CART_KEY) ?? []).filter((line) => line && typeof line.itemId === "string" && typeof line.name === "string" && Number.isFinite(line.price)),
+    guestAddress: readJson<SavedAddress>(ADDR_KEY),
+    authPrompt: null,
   };
 }
 
@@ -170,6 +213,10 @@ export function useMe() {
   return useDB().me ?? GUEST;
 }
 
+export function isGuest(account: Account | null | undefined = getDB().me) {
+  return !account || account.id === "guest";
+}
+
 export function businessOf(db: State, id: string | null | undefined) {
   if (!id) return undefined;
   return db.businesses[id] ?? (db.business?.id === id ? db.business : undefined);
@@ -180,6 +227,7 @@ export function itemOf(db: State, id: string) {
 }
 
 export function originOf(db: State, account: Account): Address {
+  if (!db.me) return db.guestAddress ?? DEFAULT_ADDRESS;
   if (account.role === "business") return db.business?.address ?? DEFAULT_ADDRESS;
   return account.addresses.find((a) => a.id === account.activeAddressId) ?? account.addresses[account.addresses.length - 1] ?? DEFAULT_ADDRESS;
 }
@@ -389,6 +437,7 @@ function applySession(session: Session) {
     me: session.user,
     business: session.business,
     businesses: session.business ? { ...s.businesses, [session.business.id]: session.business } : s.businesses,
+    authPrompt: null,
   }));
   setSoundEnabled(session.user.prefs.sounds);
   startLive();
@@ -400,7 +449,9 @@ function applySession(session: Session) {
 function clearSession() {
   stopLive();
   expecting.clear();
-  set({ ...blank(), phase: "ready", config: state.config });
+  const cart = state.cart;
+  const guestAddress = state.guestAddress;
+  set({ ...blank(), phase: "ready", config: state.config, cart, guestAddress, authPrompt: null });
 }
 
 handleUnauthorized(() => {
@@ -446,12 +497,19 @@ export type ItemInput = Pick<Item, "name" | "category" | "price" | "deposit" | "
 export const actions = {
   async boot() {
     set({ phase: "booting" });
-    try {
-      set({ config: await api.get<PublicConfig>("/config") });
-    } catch {
+    let config: PublicConfig | null = null;
+    for (let attempt = 0; attempt < 3 && !config; attempt += 1) {
+      try {
+        config = await api.get<PublicConfig>("/config");
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+      }
+    }
+    if (!config) {
       set({ phase: "offline" });
       return;
     }
+    set({ config });
     try {
       applySession(await api.auth<Session>("GET", "/auth/me"));
     } catch (error) {
@@ -517,7 +575,37 @@ export const actions = {
   },
 
   async addAddress(address: Address) {
+    if (!state.me) {
+      const saved = { ...address, id: "guest" };
+      writeJson(ADDR_KEY, saved);
+      set({ guestAddress: saved });
+      return;
+    }
     set({ me: await api.post<Account>("/me/addresses", { label: address.label, detail: address.detail, lat: address.lat, lng: address.lng }) });
+  },
+
+  askAuth(kind: "signin" | "signup" | "business" = "signin") {
+    onboardingIntent.value = kind === "signup" ? "signup" : kind === "business" ? "business" : null;
+    set({ authPrompt: kind });
+  },
+
+  closeAuth() {
+    onboardingIntent.value = null;
+    set({ authPrompt: null });
+  },
+
+  addToCart(line: CartLine) {
+    const cart = state.cart.some((item) => item.itemId === line.itemId && item.start === line.start && item.days === line.days && item.mode === line.mode)
+      ? state.cart.map((item) => (item.itemId === line.itemId && item.start === line.start ? line : item))
+      : [line, ...state.cart];
+    writeJson(CART_KEY, cart);
+    set({ cart });
+  },
+
+  removeFromCart(itemId: string) {
+    const cart = state.cart.filter((line) => line.itemId !== itemId);
+    writeJson(CART_KEY, cart);
+    set({ cart });
   },
 
   async setActiveAddress(id: string) {

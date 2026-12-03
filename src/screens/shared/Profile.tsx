@@ -61,6 +61,23 @@ export function ProfileScreen() {
   const origin = originOf(db, me);
   const contact = me.phone ? `+55 ${formatPhone(me.phone)}` : (me.email ?? "");
 
+  if (me.id === "guest") {
+    return (
+      <Page title="Conta">
+        <div className="flex flex-col items-center pt-4 text-center">
+          <Mascot mood="wave" size={120} />
+          <h2 className="mt-2 type-title2">Entre quando for alugar</h2>
+          <p className="mt-2 max-w-sm type-subhead text-muted-foreground">O mapa, as lojas e a sacola ficam abertos. A conta entra para pagar, contratar ou anunciar.</p>
+        </div>
+        <div className="mx-auto mt-6 flex w-full max-w-sm flex-col gap-2">
+          <Button onClick={() => actions.askAuth()}>Entrar</Button>
+          <Button variant="tinted" onClick={() => actions.askAuth("signup")}>Criar conta</Button>
+          <Button variant="gray" onClick={() => actions.askAuth("business")}>Quero anunciar</Button>
+        </div>
+      </Page>
+    );
+  }
+
   return (
     <Page title="Perfil">
       <div className="flex flex-col items-center pt-1 pb-2 text-center">
@@ -495,7 +512,7 @@ export function SavedScreen() {
   const me = useMe();
   const nav = useNav();
   const [tab, setTab] = useState<"items" | "stores">("items");
-  const status = useRequest("favorites", actions.loadFavorites);
+  const status = useRequest(db.me ? "favorites" : null, actions.loadFavorites);
   const origin = originOf(db, me);
   const items = me.favoriteIds.flatMap((id) => {
     const item = db.items[id];

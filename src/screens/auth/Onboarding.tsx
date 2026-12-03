@@ -14,11 +14,11 @@ function openingScreen(): Screen {
   if (conta === "loja" || onboardingIntent.value === "business") {
     return { name: "auth", mode: "signup", role: "business", key: 1 };
   }
-  if (conta === "criar") return { name: "auth", mode: "signup", key: 1 };
+  if (conta === "criar" || onboardingIntent.value === "signup") return { name: "auth", mode: "signup", key: 1 };
   return { name: "auth", mode: "signin", key: 1 };
 }
 
-export function Onboarding() {
+export function Onboarding({ onClose }: { onClose?: () => void }) {
   const [screen, setScreen] = useState<Screen>(openingScreen);
   const wide = useWideScreen();
   const embed = isAuthEmbed();
@@ -32,7 +32,8 @@ export function Onboarding() {
   }, [screen.mode]);
 
   const leave = () => {
-    if (embed) notifyAuthEmbed("close");
+    if (onClose) onClose();
+    else if (embed) notifyAuthEmbed("close");
     else postNative({ type: "exit" });
   };
   const show = (next: Screen) => runTransition("push", () => setScreen(next));
@@ -50,7 +51,7 @@ export function Onboarding() {
     />
   );
 
-  if (embed || !wide) return flow;
+  if (embed || !wide || onClose) return flow;
 
   return (
     <div className="absolute inset-0 flex items-center justify-center p-6">

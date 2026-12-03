@@ -14,9 +14,10 @@ type PageProps = {
   onBack?: () => void;
   scrollRef?: RefObject<HTMLDivElement | null>;
   padded?: boolean;
+  desktopHeader?: boolean;
 };
 
-export function Page({ title, actions, hero, largeTitle = true, bottomBar, children, onBack, scrollRef, padded = true }: PageProps) {
+export function Page({ title, actions, hero, largeTitle = true, bottomBar, children, onBack, scrollRef, padded = true, desktopHeader = true }: PageProps) {
   const nav = useOptionalNav();
   const desktop = useDesktop();
   const { active, depth, tabBar } = usePageState();
@@ -57,18 +58,19 @@ export function Page({ title, actions, hero, largeTitle = true, bottomBar, child
     return () => window.removeEventListener("obra:top", toTop);
   }, [active, isRoot, scroller]);
 
+  const hideDesktopHeader = desktop && !desktopHeader && !back;
   const inlineTitleVisible = desktop || collapsed || (!showLarge && !hero);
   const bottomSpace = bottomBar ? 120 : tabBar ? 112 : 40;
 
   return (
     <div
       ref={scroller}
-      className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background lg:bg-card ${active ? "vt-page" : ""}`}
+      className={`absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background lg:bg-[#fafaf9] ${active ? "vt-page" : ""}`}
       style={{ scrollPaddingTop: `calc(var(--safe-top) + ${barHeight + 8}px)`, scrollPaddingBottom: `calc(var(--safe-bottom) + ${bottomSpace}px)` }}
     >
       <header
         ref={headerRef}
-        className="pointer-events-none sticky top-0 z-30"
+        className={`pointer-events-none sticky top-0 z-30 ${hideDesktopHeader ? "hidden" : ""}`}
         style={{ height: `calc(var(--safe-top) + ${barHeight}px)`, marginBottom: overlay ? `calc(-1 * (var(--safe-top) + ${barHeight}px))` : undefined }}
       >
         <div aria-hidden="true" className="nav-edge transition-opacity duration-300" style={{ opacity: collapsed || !overlay ? 1 : 0 }} />

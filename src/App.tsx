@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { BatteryFull, Signal, Wifi } from "lucide-react";
-import { useWideScreen } from "./lib/desktop.ts";
 import { clock } from "./lib/format.ts";
 import { actions, useDB } from "./lib/store.ts";
 import { toast } from "./lib/toast.ts";
@@ -47,6 +46,10 @@ function Splash() {
 
 function Offline() {
   const [retrying, setRetrying] = useState(false);
+  useEffect(() => {
+    const timer = window.setInterval(() => void actions.boot(), 3000);
+    return () => window.clearInterval(timer);
+  }, []);
   return (
     <main className="absolute inset-0 flex flex-col items-center justify-center bg-background px-8 text-center">
       <Mascot mood="sad" size={124} />
@@ -70,7 +73,6 @@ function Offline() {
 export default function App() {
   const db = useDB();
   const me = db.me;
-  const wide = useWideScreen();
   const embed = isAuthEmbed();
   const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.search).get("reset"));
 
@@ -111,13 +113,20 @@ export default function App() {
         }}
       />
     );
-  else if (me) screen = me.role === "business" ? <BusinessApp key={me.id} /> : <CustomerApp key={me.id} />;
-  else screen = <Onboarding />;
+  else if (me?.role === "business") screen = <BusinessApp key={me.id} />;
+  else screen = <CustomerApp />;
 
   return (
     <div className="flex min-h-dvh items-center justify-center">
-      <div className={`device ${embed || (wide && db.phase === "ready" && !me && !resetToken) ? "device-plain" : ""}`}>
+      <div className={`device ${embed ? "device-plain" : ""}`}>
         {screen}
+        {db.authPrompt ? (
+          <div className="absolute inset-0 z-[80] flex items-center justify-center bg-[#fafaf9]/85 backdrop-blur-md">
+            <div className="h-full w-full bg-background lg:h-auto lg:max-h-[min(760px,calc(100dvh-48px))] lg:w-[440px] lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-black/8 lg:shadow-[0_30px_70px_-36px_rgb(0_0_0/0.45)]">
+              <Onboarding key={db.authPrompt} onClose={() => actions.closeAuth()} />
+            </div>
+          </div>
+        ) : null}
         <div id="overlays" className="pointer-events-none absolute inset-0 z-[60] *:pointer-events-auto" />
         <Toaster />
         <DeviceChrome />

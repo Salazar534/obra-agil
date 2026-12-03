@@ -1,1 +1,1 @@
-export const onboardingIntent: { value: "business" | null } = { value: null };
+export const onboardingIntent: { value: "business" | "signup" | null } = { value: null };

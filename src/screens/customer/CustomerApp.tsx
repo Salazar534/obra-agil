@@ -7,6 +7,7 @@ import { ChatScreen } from "../shared/Chat.tsx";
 import { OrderScreen } from "../shared/OrderScreen.tsx";
 import { AddressesScreen, EditProfileScreen, ProfileScreen, SavedScreen } from "../shared/Profile.tsx";
 import { BusinessScreen } from "./BusinessScreen.tsx";
+import { CartScreen } from "./Cart.tsx";
 import { Explore } from "./Explore.tsx";
 import { ItemScreen } from "./ItemScreen.tsx";
 import { MapTab } from "./MapTab.tsx";
@@ -27,6 +28,8 @@ function render(route: Route) {
       return <WalletScreen />;
     case "search":
       return <SearchScreen category={route.params.category as CategoryId | undefined} />;
+    case "cart":
+      return <CartScreen />;
     case "business":
       return <BusinessScreen id={id} />;
     case "item":

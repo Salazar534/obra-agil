@@ -135,9 +135,9 @@ export function Shell({
 
   return (
     <NavContext.Provider value={api}>
-      <div className={`absolute inset-0 flex ${layout === "saas" ? "lg:bg-[#e6e8ee]" : "lg:bg-card"}`}>
+      <div className={`absolute inset-0 flex ${layout === "saas" ? "lg:bg-[#e6e8ee]" : "lg:flex-col lg:bg-[#fafaf9]"}`}>
         {desktop ? <DesktopNav layout={layout} tabs={tabs} tab={state.tab} route={top} /> : null}
-        <div className={`stage min-w-0 flex-1 ${layout === "saas" ? "stage-saas" : ""}`}>
+        <div className={`stage min-w-0 flex-1 ${layout === "saas" ? "stage-saas" : "stage-market"}`}>
           {tabs.map((t) =>
             state.stacks[t.id].map((route, index, stack) => {
               const active = t.id === state.tab && index === stack.length - 1;

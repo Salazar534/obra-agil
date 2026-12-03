@@ -5,7 +5,7 @@ import { addDays, brl, brlShort, dateLabel, dayChip, formatCpf, isoDay, isValidC
 import { directionsUrl, distanceKm, formatKm, type Address } from "../../lib/geo.ts";
 import { cardErrorMessage, useMercadoPago } from "../../lib/mercadopago.ts";
 import { useNav } from "../../lib/nav.tsx";
-import { actions, businessOf, isFavorite, itemOf, originOf, useDB, useMe, useRequest, type PlaceOrderInput } from "../../lib/store.ts";
+import { actions, businessOf, isFavorite, isGuest, itemOf, originOf, useDB, useMe, useRequest, type PlaceOrderInput } from "../../lib/store.ts";
 import { toast } from "../../lib/toast.ts";
 import type { Business, Installments, Item, Order } from "../../lib/types.ts";
 import { AddressSheet } from "../../ui/AddressPicker.tsx";
@@ -382,6 +382,15 @@ export function ItemScreen({ id }: { id: string }) {
   const [checkout, setCheckout] = useState(false);
   const [placed, setPlaced] = useState<Order | null>(null);
 
+  useEffect(() => {
+    if (!db.me) return;
+    const pending = sessionStorage.getItem("obra-open") ?? sessionStorage.getItem("obra-checkout");
+    if (pending !== id) return;
+    sessionStorage.removeItem("obra-open");
+    sessionStorage.removeItem("obra-checkout");
+    setCheckout(true);
+  }, [db.me, id]);
+
   if (!item || !business) return <PageLoading title="Equipamento" status={status} retryKey={key} />;
 
   const km = distanceKm(address, business.address);
@@ -432,8 +441,36 @@ export function ItemScreen({ id }: { id: string }) {
           </div>
           <Button
             size="md"
+            variant="tinted"
             disabled={!item.available || preview}
             onClick={() => {
+              actions.addToCart({
+                itemId: item.id,
+                name: item.name,
+                image: item.image,
+                price: item.price,
+                deposit: item.deposit,
+                kind: item.kind,
+                businessName: business.name,
+                start,
+                days,
+                mode: effectiveMode,
+              });
+              toast("Na sacola");
+              nav.push("cart");
+            }}
+          >
+            Sacola
+          </Button>
+          <Button
+            size="md"
+            disabled={!item.available || preview}
+            onClick={() => {
+              if (isGuest(me)) {
+                sessionStorage.setItem("obra-checkout", item.id);
+                actions.askAuth();
+                return;
+              }
               if (item.kind === "service") {
                 setAsking(true);
                 return;

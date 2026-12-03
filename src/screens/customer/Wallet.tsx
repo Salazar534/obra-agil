@@ -33,6 +33,23 @@ export function WalletScreen() {
     }
   }
 
+  if (!db.me) {
+    return (
+      <Page title="Carteira">
+        <EmptyState
+          mood="wave"
+          title="A carteira abre com a conta"
+          text="Olhe o que está perto e monte a sacola. Pix e cartão entram na hora de pagar."
+          action={
+            <Button size="md" onClick={() => actions.askAuth()}>
+              Entrar
+            </Button>
+          }
+        />
+      </Page>
+    );
+  }
+
   return (
     <Page
       title="Carteira"

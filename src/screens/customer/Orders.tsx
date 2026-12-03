@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNav } from "../../lib/nav.tsx";
-import { activeStatuses, ordersOf, retry, useDB } from "../../lib/store.ts";
+import { actions, activeStatuses, ordersOf, retry, useDB } from "../../lib/store.ts";
 import { OrderCard } from "../../ui/cards.tsx";
 import { Button, EmptyState, Segmented, Spinner } from "../../ui/controls.tsx";
 import { Page } from "../../ui/Page.tsx";
@@ -27,7 +27,7 @@ export function OrdersScreen() {
           { value: "past", label: "Histórico" },
         ]}
       />
-      <ServiceQuotes role="customer" />
+      {db.me ? <ServiceQuotes role="customer" /> : null}
       {list.length ? (
         <div className="mt-4 grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {list.map((order, index) => (
@@ -54,11 +54,11 @@ export function OrdersScreen() {
       ) : (
         <EmptyState
           mood={segment === "active" ? "think" : "idle"}
-          title={segment === "active" ? "Nenhum pedido em andamento" : "Sem histórico ainda"}
-          text={segment === "active" ? "Quando você alugar, o pedido aparece aqui com o andamento ao vivo." : "Seus aluguéis concluídos ficam guardados aqui."}
+          title={!db.me ? "Entre para ver seus pedidos" : segment === "active" ? "Nenhum pedido em andamento" : "Sem histórico ainda"}
+          text={!db.me ? "Dá para olhar e guardar na sacola sem conta. Os pedidos aparecem depois que você aluga." : segment === "active" ? "Quando você alugar, o pedido aparece aqui com o andamento ao vivo." : "Seus aluguéis concluídos ficam guardados aqui."}
           action={
-            <Button size="md" onClick={() => nav.switchTab("explore")}>
-              Explorar equipamentos
+            <Button size="md" onClick={() => (db.me ? nav.switchTab("explore") : actions.askAuth())}>
+              {db.me ? "Explorar equipamentos" : "Entrar"}
             </Button>
           }
         />
